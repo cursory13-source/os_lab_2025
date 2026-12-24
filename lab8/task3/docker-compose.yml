@@ -1,0 +1,38 @@
+name: oslab8-hybrid
+services:
+  minio:
+    extends:
+      file: ../task2/docker-compose.yml
+      service: minio
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.lab
+    image: oslab8-lab
+    devices:
+      - /dev/fuse
+    cap_add:
+      - SYS_ADMIN
+    security_opt:
+      - apparmor:unconfined
+    depends_on:
+      - minio
+    environment:
+      S3_ENDPOINT: http://minio:9000
+      AWS_ACCESS_KEY_ID: minioadmin
+      AWS_SECRET_ACCESS_KEY: minioadmin123
+      HOT_PATH: /data/hot
+      WARM_PATH: /mnt/s3fs
+      COLD_PATH: /data/cold
+      HOT_TO_WARM_SEC: "10"
+      WARM_TO_COLD_SEC: "40"
+    volumes:
+      - hot:/data/hot
+      - cold:/data/cold
+    command: [bash, -ec, "mount-s3.sh hybrid-storage && exec python -u /lab/task3/app/hybrid_storage.py"]
+    stdin_open: true
+    tty: true
+volumes:
+  minio_data:
+  hot:
+  cold:
